@@ -1,0 +1,300 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>REST API Integration</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    margin: 0;
+    padding: 20px;
+    background: #eef2ff;
+    color: #1e293b;
+}
+
+.container {
+    max-width: 750px;
+    margin: auto;
+    background: white;
+    padding: 22px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px #0002;
+}
+
+h1 {
+    text-align: center;
+    color: #2563eb;
+}
+
+input {
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+}
+
+button {
+    background: #2563eb;
+    color: white;
+    border: none;
+    padding: 11px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    margin: 5px;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+.card {
+    background: #eff6ff;
+    padding: 15px;
+    margin-top: 12px;
+    border-radius: 8px;
+}
+
+.loading {
+    color: #2563eb;
+    text-align: center;
+    font-weight: bold;
+}
+
+.error {
+    color: red;
+    text-align: center;
+}
+
+.success {
+    color: green;
+    text-align: center;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>REST API User Dashboard</h1>
+
+<p style="text-align:center">
+API Integration and Dynamic Data Management
+</p>
+
+<h3>Add New User</h3>
+
+<input type="text" id="name"
+placeholder="Enter User Name">
+
+<input type="email" id="email"
+placeholder="Enter Email">
+
+<button onclick="addUser()">Add User</button>
+
+<button onclick="loadUsers()">Refresh Data</button>
+
+<input type="text" id="search"
+placeholder="Search users">
+
+<div id="status"></div>
+
+<h3>API User Details</h3>
+
+<div id="userList"></div>
+
+</div>
+
+<script>
+
+// REST API URL
+const API = "https://jsonplaceholder.typicode.com/users";
+
+// Application State
+let users = [];
+
+// Display Status
+function showStatus(message, type) {
+
+    const status = document.getElementById("status");
+
+    status.className = type;
+
+    status.innerText = message;
+}
+
+// GET API - Fetch Users
+async function loadUsers() {
+
+    showStatus("Loading data...", "loading");
+
+    document.getElementById("userList").innerHTML = "";
+
+    try {
+
+        const response = await fetch(API);
+
+        if (!response.ok) {
+            throw new Error("Unable to fetch API data");
+        }
+
+        const data = await response.json();
+
+        users = data;
+
+        displayUsers();
+
+        showStatus("Data loaded successfully!", "success");
+
+    } catch (error) {
+
+        showStatus(
+            "Error: " + error.message,
+            "error"
+        );
+
+    }
+
+}
+
+// Display Dynamic Users
+function displayUsers() {
+
+    const list = document.getElementById("userList");
+
+    const search = document.getElementById("search")
+    .value.toLowerCase();
+
+    list.innerHTML = "";
+
+    const filtered = users.filter(user =>
+        user.name.toLowerCase().includes(search) ||
+        user.email.toLowerCase().includes(search)
+    );
+
+    if (filtered.length === 0) {
+
+        list.innerHTML = "<p>No users found.</p>";
+
+        return;
+    }
+
+    filtered.forEach(user => {
+
+        const card = document.createElement("div");
+
+        card.className = "card";
+
+        const title = document.createElement("h3");
+        title.textContent = user.name;
+
+        const email = document.createElement("p");
+        email.textContent = "Email: " + user.email;
+
+        const company = document.createElement("p");
+        company.textContent =
+            "Company: " + (user.company?.name || "N/A");
+
+        card.append(title, email, company);
+
+        list.appendChild(card);
+
+    });
+
+}
+
+// POST API - Add User
+async function addUser() {
+
+    const name = document.getElementById("name")
+    .value.trim();
+
+    const email = document.getElementById("email")
+    .value.trim();
+
+    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+
+        showStatus(
+            "Enter a valid name and email!",
+            "error"
+        );
+
+        return;
+    }
+
+    showStatus("Adding user...", "loading");
+
+    try {
+
+        const response = await fetch(API, {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                name: name,
+                email: email
+            })
+
+        });
+
+        if (!response.ok) {
+            throw new Error("Failed to add user");
+        }
+
+        const newUser = await response.json();
+
+        users.unshift(newUser);
+
+        displayUsers();
+
+        document.getElementById("name").value = "";
+        document.getElementById("email").value = "";
+
+        showStatus(
+            "User added successfully!",
+            "success"
+        );
+
+    } catch (error) {
+
+        showStatus(
+            "Error: " + error.message,
+            "error"
+        );
+
+    }
+
+}
+
+// Search Function
+document.getElementById("search")
+.addEventListener("input", displayUsers);
+
+// Automatic Data Refresh
+setInterval(() => {
+
+    loadUsers();
+
+}, 60000);
+
+// Initial API Loading
+loadUsers();
+
+</script>
+
+</body>
+</html>
